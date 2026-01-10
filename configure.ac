@@ -178,18 +178,18 @@ if test "$XML2F" = "yes"; then
     		  AC_MSG_ERROR([Some or all required header files for libxml2 are missing. ]))
 
     # Check if we have threading enabled 
-  AC_CHECK_LIB([xml2], [xmlGetGlobalState], [ 
-          LIBS="$LIBS"  
-	  AC_DEFINE(HAVE_LIBXML_THREADS,, [A version of libxml2 with multithreading support is being used])
-	], [ 
-  	  AC_MSG_WARN([ ] 
-[******************************************************]
-[* Your libxml2 was not compiled with multithreading support. ]
-[* Please make sure to read the `README` _carefully_.]
-[* Compilation will go on anyway - but don't expect me to]
-[* believe your bug reports.]
-[******************************************************]);
-	], [ `$XML2 --libs` ])
+#  AC_CHECK_LIB([xml2], [xmlGetGlobalState], [ 
+#          LIBS="$LIBS"  
+#	  AC_DEFINE(HAVE_LIBXML_THREADS,, [A version of libxml2 with multithreading support is being used])
+#	], [ 
+#  	  AC_MSG_WARN([ ] 
+#[******************************************************]
+#[* Your libxml2 was not compiled with multithreading support. ]
+#[* Please make sure to read the `README` _carefully_.]
+#[* Compilation will go on anyway - but don't expect me to]
+#[* believe your bug reports.]
+#[******************************************************]);
+#	], [ `$XML2 --libs` ])
 
     
     # Check to see if we exported private variables to tweak
@@ -214,18 +214,18 @@ if test "$XML2F" = "yes"; then
 [******************************************************])
 	 ], [#include <libxml/nanohttp.h>])
 
-    # Check if libxml2 patch has been applyed
-  AC_CHECK_LIB([xml2], [xmlSetGlobalState], [ 
-          LIBS="$LIBS" 
-          AC_DEFINE(HAVE_LIBXML_HACK,, [A version of libxml2 that does support setGlobalState is being used])
-	], [
-  	  AC_MSG_WARN([ ] 
-[******************************************************]
-[* Your libxml2 does not provide a setGlobalState. ]
-[* You probably haven't patched it. Please read the manual, doc/manual/manual.txt.]
-[* Compilation will go on anyway - I will compile a small compatibility layer.]
-[******************************************************])
-	 ], [ `$XML2 --libs` ])
+#    # Check if libxml2 patch has been applyed
+#  AC_CHECK_LIB([xml2], [xmlSetGlobalState], [ 
+#          LIBS="$LIBS" 
+#          AC_DEFINE(HAVE_LIBXML_HACK,, [A version of libxml2 that does support setGlobalState is being used])
+#	], [
+#  	  AC_MSG_WARN([ ] 
+#[******************************************************]
+#[* Your libxml2 does not provide a setGlobalState. ]
+#[* You probably haven't patched it. Please read the manual, doc/manual/manual.txt.]
+#[* Compilation will go on anyway - I will compile a small compatibility layer.]
+#[******************************************************])
+#	 ], [ `$XML2 --libs` ])
 fi
 
   # Add libxslt parameters
