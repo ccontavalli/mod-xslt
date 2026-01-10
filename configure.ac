@@ -267,7 +267,7 @@ AC_CACHE_SAVE
 # to store an ip address in place of a void * pointer in
 # an hashing table
 AS_MESSAGE([checking if pointers (void *) are at least 32 bits long...]);
-AC_RUN_IFELSE([AC_LANG_PROGRAM(, [[ if(sizeof(void *) < 4) exit(1); exit(0); ]])],,
+AC_RUN_IFELSE([AC_LANG_PROGRAM(, [[ if(sizeof(void *) < 4) return 1; return 0; ]])],,
 	      [AC_MSG_ERROR([For mod-xslt to be compiled, pointers (void *) must be at least 32 bits long]
 	      		    [If you really need to compile mod-xslt on this architecture, please contact]
 			    [one of the authors. Support was "dropped" for lazyness.])])
