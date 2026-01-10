@@ -19,7 +19,7 @@
 #
 
 # Process this file with helpers/release to produce a configure script.
-AC_PREREQ([2.68])
+AC_PREREQ([2.72])
 AC_COPYRIGHT(
   [Copyright (C) 2003-2011 Carlo Contavalli <ccontavali at masobit.net>]
   [mod-xslt and this configure script are free software; you can ]
@@ -37,7 +37,7 @@ LIB_VERSION=$LIB_CURRENT
 
 # Check we really are using the correct directory
 AC_CONFIG_SRCDIR(lib/modxslt-doc.c)
-AC_CONFIG_HEADER(lib/modxslt1/modxslt-system.h)
+AC_CONFIG_HEADERS([lib/modxslt1/modxslt-system.h])
 AC_CONFIG_AUX_DIR([helpers])
 
 # Check for programs
@@ -67,7 +67,15 @@ AC_TYPE_SIZE_T
 AC_CACHE_SAVE
 
 # Check for standard headers
-AC_HEADER_STDC
+m4_warn([obsolete],
+[The preprocessor macro 'STDC_HEADERS' is obsolete.
+  Except in unusual embedded environments, you can safely include all
+  C89 headers unconditionally.])dnl
+# Autoupdate added the next two lines to ensure that your configure
+# script's behavior did not change.  They are probably safe to remove.
+AC_CHECK_INCLUDES_DEFAULT
+AC_PROG_EGREP
+
 AC_CHECK_HEADERS([stdlib.h fcntl.h string.h unistd.h],, AC_MSG_ERROR([Missing needed header file ]))
 AC_CHECK_HEADERS([syslog.h])
 
