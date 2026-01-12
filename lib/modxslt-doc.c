@@ -1413,7 +1413,7 @@ void mxslt_xml_done(mxslt_shoot_t * shoot) {
 
     /* Cleanup global parser */
   xmlCleanupParser();
-  xmlMemoryDump();
+  //  xmlMemoryDump();
   
 #ifdef HAVE_LIBXML_THREADS
   //  xmlSetGlobalState(prev_state, &new_state);
