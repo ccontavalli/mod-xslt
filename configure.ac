@@ -19,7 +19,7 @@
 #
 
 # Process this file with helpers/release to produce a configure script.
-AC_PREREQ([2.68])
+AC_PREREQ([2.72])
 AC_COPYRIGHT(
   [Copyright (C) 2003-2011 Carlo Contavalli <ccontavali at masobit.net>]
   [mod-xslt and this configure script are free software; you can ]
@@ -37,7 +37,7 @@ LIB_VERSION=$LIB_CURRENT
 
 # Check we really are using the correct directory
 AC_CONFIG_SRCDIR(lib/modxslt-doc.c)
-AC_CONFIG_HEADER(lib/modxslt1/modxslt-system.h)
+AC_CONFIG_HEADERS([lib/modxslt1/modxslt-system.h])
 AC_CONFIG_AUX_DIR([helpers])
 
 # Check for programs
@@ -67,7 +67,15 @@ AC_TYPE_SIZE_T
 AC_CACHE_SAVE
 
 # Check for standard headers
-AC_HEADER_STDC
+m4_warn([obsolete],
+[The preprocessor macro 'STDC_HEADERS' is obsolete.
+  Except in unusual embedded environments, you can safely include all
+  C89 headers unconditionally.])dnl
+# Autoupdate added the next two lines to ensure that your configure
+# script's behavior did not change.  They are probably safe to remove.
+AC_CHECK_INCLUDES_DEFAULT
+AC_PROG_EGREP
+
 AC_CHECK_HEADERS([stdlib.h fcntl.h string.h unistd.h],, AC_MSG_ERROR([Missing needed header file ]))
 AC_CHECK_HEADERS([syslog.h])
 
@@ -170,18 +178,18 @@ if test "$XML2F" = "yes"; then
     		  AC_MSG_ERROR([Some or all required header files for libxml2 are missing. ]))
 
     # Check if we have threading enabled 
-  AC_CHECK_LIB([xml2], [xmlGetGlobalState], [ 
-          LIBS="$LIBS"  
-	  AC_DEFINE(HAVE_LIBXML_THREADS,, [A version of libxml2 with multithreading support is being used])
-	], [ 
-  	  AC_MSG_WARN([ ] 
-[******************************************************]
-[* Your libxml2 was not compiled with multithreading support. ]
-[* Please make sure to read the `README` _carefully_.]
-[* Compilation will go on anyway - but don't expect me to]
-[* believe your bug reports.]
-[******************************************************]);
-	], [ `$XML2 --libs` ])
+#  AC_CHECK_LIB([xml2], [xmlGetGlobalState], [ 
+#          LIBS="$LIBS"  
+#	  AC_DEFINE(HAVE_LIBXML_THREADS,, [A version of libxml2 with multithreading support is being used])
+#	], [ 
+#  	  AC_MSG_WARN([ ] 
+#[******************************************************]
+#[* Your libxml2 was not compiled with multithreading support. ]
+#[* Please make sure to read the `README` _carefully_.]
+#[* Compilation will go on anyway - but don't expect me to]
+#[* believe your bug reports.]
+#[******************************************************]);
+#	], [ `$XML2 --libs` ])
 
     
     # Check to see if we exported private variables to tweak
@@ -206,18 +214,18 @@ if test "$XML2F" = "yes"; then
 [******************************************************])
 	 ], [#include <libxml/nanohttp.h>])
 
-    # Check if libxml2 patch has been applyed
-  AC_CHECK_LIB([xml2], [xmlSetGlobalState], [ 
-          LIBS="$LIBS" 
-          AC_DEFINE(HAVE_LIBXML_HACK,, [A version of libxml2 that does support setGlobalState is being used])
-	], [
-  	  AC_MSG_WARN([ ] 
-[******************************************************]
-[* Your libxml2 does not provide a setGlobalState. ]
-[* You probably haven't patched it. Please read the manual, doc/manual/manual.txt.]
-[* Compilation will go on anyway - I will compile a small compatibility layer.]
-[******************************************************])
-	 ], [ `$XML2 --libs` ])
+#    # Check if libxml2 patch has been applyed
+#  AC_CHECK_LIB([xml2], [xmlSetGlobalState], [ 
+#          LIBS="$LIBS" 
+#          AC_DEFINE(HAVE_LIBXML_HACK,, [A version of libxml2 that does support setGlobalState is being used])
+#	], [
+#  	  AC_MSG_WARN([ ] 
+#[******************************************************]
+#[* Your libxml2 does not provide a setGlobalState. ]
+#[* You probably haven't patched it. Please read the manual, doc/manual/manual.txt.]
+#[* Compilation will go on anyway - I will compile a small compatibility layer.]
+#[******************************************************])
+#	 ], [ `$XML2 --libs` ])
 fi
 
   # Add libxslt parameters
@@ -267,7 +275,7 @@ AC_CACHE_SAVE
 # to store an ip address in place of a void * pointer in
 # an hashing table
 AS_MESSAGE([checking if pointers (void *) are at least 32 bits long...]);
-AC_RUN_IFELSE([AC_LANG_PROGRAM(, [[ if(sizeof(void *) < 4) exit(1); exit(0); ]])],,
+AC_RUN_IFELSE([AC_LANG_PROGRAM(, [[ if(sizeof(void *) < 4) return 1; return 0; ]])],,
 	      [AC_MSG_ERROR([For mod-xslt to be compiled, pointers (void *) must be at least 32 bits long]
 	      		    [If you really need to compile mod-xslt on this architecture, please contact]
 			    [one of the authors. Support was "dropped" for lazyness.])])

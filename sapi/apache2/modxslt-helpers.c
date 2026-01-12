@@ -453,7 +453,7 @@ int mxslt_ap2_file_parse(ap_filter_t * f, apr_bucket_brigade * brigade,
 
     /* Send Document */
   f->r->content_type=apr_pstrdup(f->r->pool, (char *)document.content_type);
-  f->ctx=apr_brigade_create(f->r->pool, NULL);
+  f->ctx=apr_brigade_create(f->r->pool, f->r->connection->bucket_alloc);
   mxslt_doc_send(&document, &mxslt_ap2_callback, f);
 
     /* free up memory */
