@@ -480,6 +480,203 @@ xmlParserInputPtr mxslt_sax_resolve_entity(void * ctx, const xmlChar * publicId,
   return(ret);
 }
 
+void mxslt_document_error_forwarder(void *document_void,const xmlError *error)
+{
+
+  mxslt_doc_t * document=(mxslt_doc_t *)document_void;
+  mxslt_error_hdlr_f mxslt_doc_error=document->errhdlr;
+  if (error->file) {
+    (*mxslt_doc_error)(document->errctx,"XML Error %d \"%s\" line %d: %s",(int)error->code,error->file,(int)error->line,error->message);
+  } else {
+    (*mxslt_doc_error)(document->errctx,"XML Error %d line %d: %s",(int)error->code,(int)error->line,error->message);
+  
+  }
+}
+
+xmlParserErrors mxslt_document_loader(void *document_void, const char *uri, const char *publicId, xmlResourceType type, xmlParserInputFlags flags, xmlParserInput **out)
+{
+  if (!strncmp(uri,"http://",7) || !strncmp(uri,"https://",8)){
+#ifdef MXSLT_ENABLE_HTTP
+    mxslt_state_t * state=mxslt_get_state();
+    mxslt_url_t * retval;
+    mxslt_doc_t * doc;
+    mxslt_recursion_t * recursion;
+    char * uri_new=(char *)uri;
+    void * context, * store = NULL;
+    int status;
+
+    /* Get needed globals */
+    doc=state->document;
+    recursion=state->recursion;
+    context=state->ctx;
+
+    /* Open up URL */
+    retval=xmalloc(sizeof(mxslt_url_t));
+    
+    /* Check we didn't reach maximum recursion level */
+    if(mxslt_url_recurse_allowed(recursion, uri) != MXSLT_OK) {
+      mxslt_error(doc, "maximum recursion level reached or url already walked for: %s\n", uri); 
+      retval->handled=MXSLT_FAILURE;
+      xfree(retval);
+      return XML_ERR_RESOURCE_LIMIT;
+    }
+ 
+    /* Check if we can handle the uri */
+    status=mxslt_sapi_http_handle(doc, &store, context, uri);
+    if(status == MXSLT_TRUE) {
+      retval->handled=mxslt_sapi_http_open(doc, store, context, (const char **)&uri_new, &(retval->data));
+      switch(retval->handled) {
+      case MXSLT_OK:
+	break;
+
+      case MXSLT_FAILURE:
+        xfree(retval);
+	return XML_ERR_ARGUMENT;
+
+      case MXSLT_SKIP:
+        retval->data=mxslt_url_real_open(doc, (char *)uri_new);
+	break;
+      }
+    } else {
+      retval->handled=MXSLT_SKIP;
+      retval->data=mxslt_url_real_open(doc, (char *)uri);
+    }
+
+    /* Check if open was succesfull */
+    if(!retval->data) {
+      mxslt_error(doc, "failed opening url: %s (%s) - falling back\n", uri_new, uri);
+      retval->handled=MXSLT_FAILURE;
+      xfree(retval);
+      return XML_ERR_ARGUMENT;
+    }
+
+    /* Update variables to avoid loops */
+    mxslt_url_recurse_push(recursion, uri_new);
+
+    *out=xmlNewInputFromIO(uri,
+                           mxslt_url_read,
+                           mxslt_url_close,
+                           retval,
+                           0);
+    return XML_ERR_OK;
+#else
+    mxslt_state_t * state=mxslt_get_state();
+    mxslt_doc_t * doc;
+
+    /* Get needed globals */
+    doc=state->document;
+
+    mxslt_error(doc, "http/https not enabled in mod_xslt for: %s\n", uri); 
+    return XML_ERR_ARGUMENT;
+
+#endif
+  } else if (!xmlStrncasecmp((xmlChar *)uri, (xmlChar *)"local://", mxslt_sizeof_str("local://"))) {
+
+    mxslt_state_t * state=mxslt_get_state();
+    mxslt_url_t * retval;
+    char * uri_new;
+    char * uri_mine=NULL;
+    char * uri_try=NULL;
+  
+    mxslt_doc_t * doc;
+    mxslt_recursion_t * recursion;
+    void * context;
+    *out=NULL;
+    /* Set up pointers */
+    doc=state->document;
+    recursion=state->recursion;
+    context=state->ctx;
+
+    /* Open up URL */
+    retval=xmalloc(sizeof(mxslt_url_t)); 
+
+    /* Check we didn't reach maximum recursion level */
+    if(mxslt_url_recurse_allowed(recursion, uri) != MXSLT_OK) {
+      mxslt_error(doc, "maximum recursion level reached or uri already walked for: %s\n", uri);
+      retval->handled=MXSLT_FAILURE;
+      xfree(retval);
+      
+      return XML_ERR_RESOURCE_LIMIT;
+    }
+
+    /* Check if we have an http handler */
+    if((state->http_handler).open) {
+      uri_mine=uri_new=(char *)xmlBuildURI((xmlChar *)uri+mxslt_sizeof_str("local://"), (xmlChar *)doc->localurl);
+      retval->handled=mxslt_sapi_http_open(doc, NULL, context, (const char **)&uri_new, &(retval->data));
+
+      switch(retval->handled) {
+      case MXSLT_OK:
+        /* If handler was really succesful */
+	if(retval->data){
+          *out=xmlNewInputFromIO(uri,
+                                 mxslt_url_read,
+                                 mxslt_url_close,
+                                 retval,
+                                 0);
+	  return XML_ERR_OK;
+        }
+        /* Otherwise, let libxml2 try with other handlers */
+	mxslt_error(doc, "failed opening url: %s (%s) - falling back", uri_new, uri);
+	/* No break here, it's a real failure - mark it as such */
+	retval->handled=MXSLT_FAILURE;
+
+      case MXSLT_FAILURE:
+        /* Here, I don't think any other libxml2 Input handler
+         * will be catching local:// urls */
+	xmlFree(uri_mine);
+        xfree(retval);
+	return XML_ERR_ARGUMENT;
+
+      case MXSLT_DECLINE:
+	uri_try=uri_new;
+	break;
+	
+      case MXSLT_SKIP:
+	break;
+      }
+    } 
+
+    /* If uri_try was set by someone, parse it. 
+     * Otherwise, build an uri starting from base */
+#ifdef MXSLT_ENABLE_HTTP
+    if(uri_try == NULL) {
+      uri_try=(char *)xmlBuildURI((xmlChar *)uri+mxslt_sizeof_str("local://"), (xmlChar *)doc->localurl);
+      retval->data=mxslt_url_real_open(doc, (char *)uri_try);
+      xmlFree(uri_try);
+    } else {
+      retval->data=mxslt_url_real_open(doc, (char *)uri_try);
+    }
+#endif
+    
+    /* free up local uri, if any */
+    if(uri_mine)
+      xmlFree(uri_mine);
+
+    /* if no data, even the http_real_open failed. Otherwise, remember
+     * that we skipped the sapi handler */
+    if(retval->data){
+      retval->handled=MXSLT_SKIP;
+      *out=xmlNewInputFromIO(uri,
+                             mxslt_url_read,
+                             mxslt_url_close,
+                             retval,
+                             0);
+      return XML_ERR_OK;
+      
+    } else {
+      retval->handled=MXSLT_FAILURE;
+      xfree(retval);
+      return XML_ERR_ARGUMENT;
+    }
+  } else {
+    return XML_ERR_ARGUMENT;
+
+  }
+
+  return XML_ERR_OK;
+}
+
+
   /* To calculate name of other files loaded, libxml2 uses
    * ctx->input->filename, if defined, or ctxt->directory */
   /* Taken from libxml2, xmlSAXParseMemoryWithData */
@@ -502,8 +699,10 @@ xmlDocPtr mxslt_doc_xml_parse(mxslt_doc_t * document, xmlParserInputBufferPtr bu
     return NULL;
   }
 
+  xmlCtxtSetErrorHandler(ctx,&mxslt_document_error_forwarder,document);
+  xmlCtxtSetResourceLoader(ctx,&mxslt_document_loader,document);
 #if LIBXML_VERSION >= 20600
-  xmlCtxtUseOptions(ctx, MXSLT_XSLT_OPTIONS);
+  xmlCtxtSetOptions(ctx, MXSLT_XSLT_OPTIONS);
 #endif
 
     /* Default are no longer changed... since 2.6.0 they

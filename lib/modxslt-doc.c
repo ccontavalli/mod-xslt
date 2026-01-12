@@ -73,7 +73,7 @@ mxslt_state_t * mxslt_get_state(void) {
 #endif
 
 #ifdef HAVE_PTHREADS
-inline void mxslt_set_state(mxslt_state_t * next, mxslt_state_t ** prev) {
+void mxslt_set_state(mxslt_state_t * next, mxslt_state_t ** prev) {
   mxslt_state_t * handler;
 
   handler=(mxslt_state_t *)pthread_getspecific(mxslt_global_state);
@@ -87,7 +87,7 @@ inline void mxslt_set_state(mxslt_state_t * next, mxslt_state_t ** prev) {
   return;
 }
 #else
-inline void mxslt_set_state(mxslt_state_t * next, mxslt_state_t ** prev) {
+void mxslt_set_state(mxslt_state_t * next, mxslt_state_t ** prev) {
     /* If we have a prev pointer, save current state */
   if(prev)
     *prev=mxslt_global_state;
@@ -418,7 +418,7 @@ void mxslt_doc_init(
     /* Setup libxml state */
 #ifdef HAVE_LIBXML_THREADS
     /* Initialize state */
-  xmlSetGlobalState((xmlGlobalStatePtr)(shoot->xml_state), (xmlGlobalStatePtr *)&((document->shoot).xml_state));
+  //  xmlSetGlobalState((xmlGlobalStatePtr)(shoot->xml_state), (xmlGlobalStatePtr *)&((document->shoot).xml_state));
 #else
   (document->shoot).xml_state=NULL;
 #endif
@@ -439,7 +439,11 @@ void mxslt_doc_init(
      * context a pointer to a tsd and use that instead... */
 
     /* Setup generic error handling */
-  xmlSetGenericErrorFunc(errctx, mxslt_doc_error);
+  //!!!***
+  //xmlSetGenericErrorFunc(errctx, mxslt_doc_error);
+  //document->errhdlr=mxslt_doc_error;
+  //document->errctx=errctx;
+  
   xsltSetGenericErrorFunc(errctx, mxslt_doc_error);
 
     /* Work around xslt bug */
@@ -591,7 +595,7 @@ int mxslt_doc_done(mxslt_doc_t * document, mxslt_shoot_t * shoot) {
 
     /* Restore global state, discarding current state */
 #ifdef HAVE_LIBXML_THREADS
-  xmlSetGlobalState((xmlGlobalStatePtr)((document->shoot).xml_state), (xmlGlobalStatePtr *)(&(shoot->xml_state)));
+  //  xmlSetGlobalState((xmlGlobalStatePtr)((document->shoot).xml_state), (xmlGlobalStatePtr *)(&(shoot->xml_state)));
 #endif
   mxslt_set_state((document->shoot).mxslt_state, &(shoot->mxslt_state));
   /* mxslt_undebug_mem(); */
@@ -694,7 +698,7 @@ int mxslt_doc_parse(mxslt_doc_t * document, mxslt_header_set_f header_set, void 
       /* Ok find out the encoding of the document */
     if(document->file->encoding) {
       document->encoder=xmlFindCharEncodingHandler((const char *)document->file->encoding);
-      if(document->encoder->input && document->encoder->output) {
+      if(document->encoder->input.func && document->encoder->output.func) {
         encoding=(char *)document->file->encoding;
         enco_size=strlen(encoding);
       } else {
@@ -742,7 +746,7 @@ int mxslt_doc_parse(mxslt_doc_t * document, mxslt_header_set_f header_set, void 
   document->encoder=NULL;
   if(document->stylesheet->encoding) {
     document->encoder=xmlFindCharEncodingHandler((const char *)document->stylesheet->encoding);
-    if(document->encoder->input && document->encoder->output) {
+    if(document->encoder->input.func && document->encoder->output.func) {
       encoding=(char *)document->stylesheet->encoding;
       enco_size=strlen(encoding);
     } else {
@@ -1321,14 +1325,14 @@ void mxslt_xml_init(
     mxslt_shoot_init(shoot);
 
 #ifdef HAVE_LIBXML_THREADS
-  xmlGlobalStatePtr prev_xml_state=NULL;
+  //  xmlGlobalStatePtr prev_xml_state=NULL;
 
     /* Get current state */
-  shoot->xml_state=xmlNewGlobalState();
-  xmlSetGlobalState(shoot->xml_state, &prev_xml_state);
+  //  shoot->xml_state=xmlNewGlobalState();
+  //  xmlSetGlobalState(shoot->xml_state, &prev_xml_state);
 
   mxslt_debug_print(
-      shoot->mxslt_state, MXSLT_DBG_INTERNAL,
+                    shoot->mxslt_state, MXSLT_DBG_INTERNAL,
       "threading enabled in libxml - setup global state\n");
 #endif /* HAVE_LIBXML_THREADS */
 
@@ -1345,10 +1349,11 @@ void mxslt_xml_init(
       "initialized libxml - *NO* EXSLT extensions\n");
 #endif /* USE_EXSLT */
 
-  xmlKeepBlanksDefault(0);
-  xmlLineNumbersDefault(1);
-  xmlSubstituteEntitiesDefault(1);
-  xmlLoadExtDtdDefaultValue=MXSLT_XSLT_OPTIONS;
+  //!!!***
+    //xmlKeepBlanksDefault(0); ... Replaced by XML_PARSE_NOBLANKS in MXSLT_XSLT_OPTIONS
+    //xmlLineNumbersDefault(1);
+    //xmlSubstituteEntitiesDefault(1); ... Replaced by XML_PARSE_NOENT supplemented by XML_PARSE_NO_XXE
+  //  xmlLoadExtDtdDefaultValue=MXSLT_XSLT_OPTIONS;
 
 #ifndef MXSLT_DISABLE_XINCLUDE 
   xsltSetXIncludeDefault(1);
@@ -1376,12 +1381,13 @@ void mxslt_xml_init(
     /* IF an handler is provided */
   if(http_handler)
     shoot->mxslt_state->http_handler=*http_handler;
+  //  !!!*** Callbacks moved into modxslt-libxml.c:mxslt_doc_xml_parse()
+  //xmlRegisterInputCallbacks(mxslt_url_match, mxslt_url_open, mxslt_url_read,  mxslt_url_close);
+  //xmlRegisterInputCallbacks(mxslt_local_match, mxslt_local_open, mxslt_url_read,  mxslt_url_close);
 
-  xmlRegisterInputCallbacks(mxslt_url_match, mxslt_url_open, mxslt_url_read,  mxslt_url_close);
-  xmlRegisterInputCallbacks(mxslt_local_match, mxslt_local_open, mxslt_url_read,  mxslt_url_close);
-
+  
 #ifdef HAVE_LIBXML_THREADS
-  xmlSetGlobalState(prev_xml_state, (xmlGlobalStatePtr *)&(shoot->xml_state));
+  //  xmlSetGlobalState(prev_xml_state, (xmlGlobalStatePtr *)&(shoot->xml_state));
 #endif /* HAVE_LIBXML_THREADS */
 
   mxslt_debug_print(shoot->mxslt_state, MXSLT_DBG_INTERNAL|MXSLT_DBG_VERBOSE1,
@@ -1393,11 +1399,11 @@ void mxslt_xml_done(mxslt_shoot_t * shoot) {
   mxslt_state_t * state;
 
 #ifdef HAVE_LIBXML_THREADS
-  xmlGlobalStatePtr new_state=(xmlGlobalStatePtr)(shoot->xml_state);
-  xmlGlobalStatePtr prev_state;
+  //  xmlGlobalStatePtr new_state=(xmlGlobalStatePtr)(shoot->xml_state);
+  //  xmlGlobalStatePtr prev_state;
   
   /* prev_state=xmlGetGlobalState(); */
-  xmlSetGlobalState(new_state, &prev_state);
+  //  xmlSetGlobalState(new_state, &prev_state);
 #endif
 
     /* set global state to NULL & Free it up */
@@ -1410,8 +1416,8 @@ void mxslt_xml_done(mxslt_shoot_t * shoot) {
   xmlMemoryDump();
   
 #ifdef HAVE_LIBXML_THREADS
-  xmlSetGlobalState(prev_state, &new_state);
-  xmlFreeGlobalState(new_state);
+  //  xmlSetGlobalState(prev_state, &new_state);
+  //  xmlFreeGlobalState(new_state);
 #endif
 
   return;
@@ -1439,100 +1445,6 @@ void * mxslt_url_real_open(mxslt_doc_t * doc, char * uri) {
 }
 #endif
 
-  /* Check if an url uses the local scheme */
-int mxslt_local_match(const char * filename) {
-  if(!xmlStrncasecmp((xmlChar *)filename, (xmlChar *)"local://", mxslt_sizeof_str("local://")))
-    return 1;
-  return 0;
-}
-
-  /* open a local:// url */
-void * mxslt_local_open(const char * uri) {
-  mxslt_state_t * state=mxslt_get_state();
-  mxslt_url_t * retval;
-  char * uri_new;
-  char * uri_mine=NULL;
-  char * uri_try=NULL;
-  
-  mxslt_doc_t * doc;
-  mxslt_recursion_t * recursion;
-  void * context;
-
-    /* Set up pointers */
-  doc=state->document;
-  recursion=state->recursion;
-  context=state->ctx;
-
-    /* Open up URL */
-  retval=xmalloc(sizeof(mxslt_url_t)); 
-
-    /* Check we didn't reach maximum recursion level */
-  if(mxslt_url_recurse_allowed(recursion, uri) != MXSLT_OK) {
-    mxslt_error(doc, "maximum recursion level reached or uri already walked for: %s\n", uri);
-    retval->handled=MXSLT_FAILURE;
-
-    return retval;
-  }
-
-    /* Check if we have an http handler */
-  if((state->http_handler).open) {
-    uri_mine=uri_new=(char *)xmlBuildURI((xmlChar *)uri+mxslt_sizeof_str("local://"), (xmlChar *)doc->localurl);
-    retval->handled=mxslt_sapi_http_open(doc, NULL, context, (const char **)&uri_new, &(retval->data));
-
-    switch(retval->handled) {
-      case MXSLT_OK:
-	  /* If handler was really succesful */
-	if(retval->data)
-	  return retval;
-
-	  /* Otherwise, let libxml2 try with other handlers */
-	mxslt_error(doc, "failed opening url: %s (%s) - falling back", uri_new, uri);
-	/* No break here, it's a real failure - mark it as such */
-	retval->handled=MXSLT_FAILURE;
-
-      case MXSLT_FAILURE:
-	  /* Here, I don't think any other libxml2 Input handler
-	   * will be catching local:// urls */
-	xmlFree(uri_mine);
-	return retval;
-
-      case MXSLT_DECLINE:
-	uri_try=uri_new;
-	break;
-	
-      case MXSLT_SKIP:
-	break;
-    }
-  } 
-
-    /* If uri_try was set by someone, parse it. 
-     * Otherwise, build an uri starting from base */
-  if(uri_try == NULL) {
-    uri_try=(char *)xmlBuildURI((xmlChar *)uri+mxslt_sizeof_str("local://"), (xmlChar *)doc->localurl);
-    retval->data=mxslt_url_real_open(doc, (char *)uri_try);
-    xmlFree(uri_try);
-  } else {
-    retval->data=mxslt_url_real_open(doc, (char *)uri_try);
-  }
-
-    /* free up local uri, if any */
-  if(uri_mine)
-    xmlFree(uri_mine);
-
-    /* if no data, even the http_real_open failed. Otherwise, remember
-     * that we skipped the sapi handler */
-  if(retval->data)
-    retval->handled=MXSLT_SKIP;
-  else
-    retval->handled=MXSLT_FAILURE;
-
-  return retval;
-}
-
-  /* This is to avoid ugly libxml hacks */
-int mxslt_url_match(const char * filename) {
-  return xmlIOHTTPMatch(filename);
-}
 
 int mxslt_url_recurse_allowed(mxslt_recursion_t * recursion, const char * uri) {
   mxslt_table_record_t * cur_record;
@@ -1576,74 +1488,6 @@ void mxslt_url_recurse_pop(mxslt_recursion_t * recurse, int n) {
   }
 }
 
-  /* XXX: we have _no way_ to tell libxml an error verifyed.
-   * 	  eg, if we return NULL, the standard http handler is
-   * 	  executed, doubling the time needed to return the error
-   * 	  and performing an outgoing connection anyway.
-   * 	  HTTP handlers in libxml rely on the fact that they will
-   * 	  be the last executed, where a returned NULL won't lead
-   *	  to other handlers being run. 
-   *
-   *	  We use a weird approach here: we tell libxml everything
-   *	  is all right, and then fail the first read... it really
-   *	  is a libxml upstream problem... */
-void * mxslt_url_open(const char * uri) {
-  mxslt_state_t * state=mxslt_get_state();
-  mxslt_url_t * retval;
-  mxslt_doc_t * doc;
-  mxslt_recursion_t * recursion;
-  char * uri_new=(char *)uri;
-  void * context, * store = NULL;
-  int status;
-
-    /* Get needed globals */
-  doc=state->document;
-  recursion=state->recursion;
-  context=state->ctx;
-
-     /* Open up URL */
-  retval=xmalloc(sizeof(mxslt_url_t));
-    
-    /* Check we didn't reach maximum recursion level */
-  if(mxslt_url_recurse_allowed(recursion, uri) != MXSLT_OK) {
-    mxslt_error(doc, "maximum recursion level reached or url already walked for: %s\n", uri); 
-    retval->handled=MXSLT_FAILURE;
-
-    return retval;
-  }
- 
-    /* Check if we can handle the uri */
-  status=mxslt_sapi_http_handle(doc, &store, context, uri);
-  if(status == MXSLT_TRUE) {
-    retval->handled=mxslt_sapi_http_open(doc, store, context, (const char **)&uri_new, &(retval->data));
-    switch(retval->handled) {
-      case MXSLT_OK:
-	break;
-
-      case MXSLT_FAILURE:
-	return retval;
-
-      case MXSLT_SKIP:
-        retval->data=mxslt_url_real_open(doc, (char *)uri_new);
-	break;
-    }
-  } else {
-    retval->handled=MXSLT_SKIP;
-    retval->data=mxslt_url_real_open(doc, (char *)uri);
-  }
-
-    /* Check if open was succesfull */
-  if(!retval->data) {
-    mxslt_error(doc, "failed opening url: %s (%s) - falling back\n", uri_new, uri);
-    retval->handled=MXSLT_FAILURE;
-
-    return retval;
-  }
-
-    /* Update variables to avoid loops */
-  mxslt_url_recurse_push(recursion, uri_new);
-  return (void *)retval;
-}
 
 int mxslt_url_read(void * ptr, char * buffer, int len) {
   mxslt_url_t * ctx=(mxslt_url_t *)ptr;
@@ -1660,8 +1504,13 @@ int mxslt_url_read(void * ptr, char * buffer, int len) {
 
   if(ctx->handled == MXSLT_OK && doc->state->http_handler.read)
     return mxslt_sapi_http_read(doc, ctx->data, buffer, len);
+#ifdef MXSLT_ENABLE_HTTP
   
   return xmlIOHTTPRead(ctx->data, (char *)buffer, len);
+#else
+  errno=EIO;
+  return -1;
+#endif
 }
 
 int mxslt_url_close(void * ptr) {
@@ -1686,8 +1535,11 @@ int mxslt_url_close(void * ptr) {
 	break;
 
       case MXSLT_SKIP: /* means the standard xml http client was called */
+#ifdef MXSLT_ENABLE_HTTP
         retval=xmlIOHTTPClose(ctx->data);
+#endif
 	break;
+        
 
       /* In case of failures, we don't have anything
        * to free up / get rid of. */

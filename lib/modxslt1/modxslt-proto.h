@@ -74,11 +74,11 @@ extern xmlDocPtr mxslt_doc_xml_load_entity(mxslt_doc_t *document, char *localfil
 extern char * mxslt_yy_str_parse(mxslt_doc_t * document, char * start, size_t size);
 extern xmlDocPtr mxslt_doc_xml_apply_stylesheet(mxslt_doc_t *, xsltStylesheetPtr, xmlDocPtr, const char **);
 
-# if !defined(HAVE_LIBXML_HACK) && defined(HAVE_LIBXML_THREADS) 
-extern int xmlSetGlobalState(xmlGlobalStatePtr state, xmlGlobalStatePtr *);
-extern void xmlFreeGlobalState(xmlGlobalStatePtr state);
-extern xmlGlobalStatePtr xmlNewGlobalState(void);
-# endif /* !defined(HAVE_LIBXML_HACK) && defined(HAVE_LIBXML_THREADS) */
+//# if !defined(HAVE_LIBXML_HACK) && defined(HAVE_LIBXML_THREADS) 
+//extern int xmlSetGlobalState(xmlGlobalStatePtr state, xmlGlobalStatePtr *);
+//extern void xmlFreeGlobalState(xmlGlobalStatePtr state);
+//extern xmlGlobalStatePtr xmlNewGlobalState(void);
+//# endif /* !defined(HAVE_LIBXML_HACK) && defined(HAVE_LIBXML_THREADS) */
 
 # ifdef HAVE_PTHREADS
 extern mxslt_state_t * mxslt_get_state(void);
